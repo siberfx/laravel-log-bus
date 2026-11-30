@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
+### Added
+
+- Elasticsearch and OpenSearch store (`elasticsearch`, `opensearch`): one store for both engines over their shared REST API, with no vendor client. The index is created with its mapping on first write.
+- Redis store (`redis`): works with the `redis` extension or `predis/predis`, writes a batch in one round trip, and can cap itself with `LOG_BUS_REDIS_MAX_ENTRIES`.
+- DynamoDB store (`dynamodb`): on-demand table created on first write, records partitioned per day, optional built-in expiry with `LOG_BUS_DYNAMODB_TTL_DAYS`.
+- Any of the new engines can be the default store or the fallback.
+- "Choosing an engine" guide in the README, describing how each engine stores, searches and expires records.
+
+### Changed
+
+- The test suite runs the same store tests against every engine; CI requires all of them.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added
@@ -22,5 +36,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Custom store drivers through `LogBus::extend()`.
 - Support for PHP 8.4+ and Laravel 12.x and 13.x.
 
-[Unreleased]: https://github.com/siberfx/laravel-log-bus/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/siberfx/laravel-log-bus/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/siberfx/laravel-log-bus/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/siberfx/laravel-log-bus/releases/tag/1.0.0
