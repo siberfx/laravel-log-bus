@@ -51,22 +51,24 @@ class LogBusServiceProvider extends ServiceProvider
      */
     protected function registerLogChannel(): void
     {
-        $config = $this->app->make('config');
+        // Done the moment the log manager is first resolved: late enough for the
+        // application's configuration to be final, early enough for the first record.
+        $this->callAfterResolving('log', static function (LogManager $log, Application $app): void {
+            $config = $app->make('config');
 
-        if ($config->get('log-bus.channel.register', true)) {
-            $channel = (string) $config->get('log-bus.channel.name', 'log-bus');
+            if ($config->get('log-bus.channel.register', true)) {
+                $channel = (string) $config->get('log-bus.channel.name', 'log-bus');
 
-            if (! $config->has("logging.channels.{$channel}")) {
-                $config->set("logging.channels.{$channel}", ['driver' => 'log-bus']);
+                if (! $config->has("logging.channels.{$channel}")) {
+                    $config->set("logging.channels.{$channel}", ['driver' => 'log-bus']);
+                }
             }
-        }
 
-        if ($config->get('log-bus.channel.emergency_to_stderr', true)) {
-            $config->set('logging.channels.emergency.path', 'php://stderr');
-        }
+            if ($config->get('log-bus.channel.emergency_to_stderr', true)) {
+                $config->set('logging.channels.emergency.path', 'php://stderr');
+            }
 
-        // LogManager rebinds this closure to itself, so it must not rely on $this.
-        $this->callAfterResolving('log', static function (LogManager $log): void {
+            // LogManager rebinds this closure to itself, so it must not rely on $this.
             $log->extend('log-bus', function (Application $app, array $config) {
                 return $app->make(LogBusManager::class)->createLogger($config);
             });

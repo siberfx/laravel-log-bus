@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Siberfx\LogBus\Stores;
 
 use DateTimeInterface;
+use DateTimeZone;
 use Siberfx\LogBus\Contracts\LogStore;
 use Siberfx\LogBus\Data\LogEntry;
 use Siberfx\LogBus\Query\LogQuery;
@@ -47,7 +48,18 @@ final class ArrayStore implements LogStore
             return $query->descending ? -$order : $order;
         });
 
-        return array_slice($matches, $query->offset, $query->limit);
+        $timezone = new DateTimeZone(date_default_timezone_get());
+
+        return array_map(static fn (LogEntry $entry): LogEntry => new LogEntry(
+            message: $entry->message,
+            level: $entry->level,
+            levelName: $entry->levelName,
+            channel: $entry->channel,
+            loggedAt: $entry->loggedAt->setTimezone($timezone),
+            context: $entry->context,
+            extra: $entry->extra,
+            id: $entry->id,
+        ), array_slice($matches, $query->offset, $query->limit));
     }
 
     public function count(LogQuery $query): int
