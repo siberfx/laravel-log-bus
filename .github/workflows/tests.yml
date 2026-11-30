@@ -29,8 +29,43 @@ jobs:
         ports:
           - 27017:27017
 
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: 'false'
+          ES_JAVA_OPTS: -Xms512m -Xmx512m
+        ports:
+          - 9200:9200
+
+      opensearch:
+        image: opensearchproject/opensearch:2
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: 'true'
+          DISABLE_INSTALL_DEMO_CONFIG: 'true'
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports:
+          - 9201:9200
+
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8000:8000
+
     env:
       LOG_BUS_MONGODB_URI: mongodb://127.0.0.1:27017
+      LOG_BUS_TEST_REDIS_HOST: 127.0.0.1
+      LOG_BUS_TEST_ELASTICSEARCH_URL: http://127.0.0.1:9200
+      LOG_BUS_TEST_OPENSEARCH_URL: http://127.0.0.1:9201
+      LOG_BUS_TEST_DYNAMODB_ENDPOINT: http://127.0.0.1:8000
+      # Every store must be tested here: fail instead of skipping when one is unreachable.
+      LOG_BUS_TEST_REQUIRE_STORES: 'true'
 
     steps:
       - name: Checkout
@@ -40,11 +75,24 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mongodb, pdo_sqlite, sqlite3, mbstring
+          extensions: mongodb, redis, pdo_sqlite, sqlite3, mbstring, curl
           coverage: none
 
       - name: Install dependencies
         run: composer update --with "laravel/framework:${{ matrix.laravel }}" --prefer-dist --no-interaction --no-progress
+
+      - name: Wait for the search engines
+        run: |
+          for url in http://127.0.0.1:9200 http://127.0.0.1:9201; do
+            for attempt in $(seq 1 60); do
+              if curl -fsS "$url/_cluster/health?wait_for_status=yellow&timeout=1s" > /dev/null; then
+                echo "$url is ready"
+                continue 2
+              fi
+              sleep 2
+            done
+            echo "$url did not become ready" && exit 1
+          done
 
       - name: Run tests
         run: vendor/bin/pest
