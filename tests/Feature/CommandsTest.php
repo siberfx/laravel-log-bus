@@ -218,9 +218,19 @@ it('asks for confirmation before clearing in production', function () {
 
     LogBus::write([entry()]);
 
-    $this->artisan('log-bus:clear')->expectsConfirmation('Are you sure you want to run this command?', 'no')->assertFailed();
+    $this->artisan('log-bus:clear')
+        ->expectsConfirmation('Delete every log record from store [array]?', 'no')
+        ->assertFailed();
 
     expect(LogBus::query()->count())->toBe(1);
+
+    $this->artisan('log-bus:clear')
+        ->expectsConfirmation('Delete every log record from store [array]?', 'yes')
+        ->assertSuccessful();
+
+    expect(LogBus::query()->count())->toBe(0);
+
+    LogBus::write([entry()]);
 
     $this->artisan('log-bus:clear', ['--force' => true])->assertSuccessful();
 

@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace Siberfx\LogBus\Console;
 
 use Illuminate\Console\Command;
-use Illuminate\Console\ConfirmableTrait;
 use Siberfx\LogBus\LogBusManager;
 
 class ClearCommand extends Command
 {
-    use ConfirmableTrait;
-
     protected $signature = 'log-bus:clear
         {--store= : The store to clear (default: the default store)}
         {--force : Do not ask for confirmation in production}';
@@ -20,11 +17,17 @@ class ClearCommand extends Command
 
     public function handle(LogBusManager $bus): int
     {
-        if (! $this->confirmToProceed()) {
-            return self::FAILURE;
-        }
-
         $store = $this->option('store') ?? $bus->getDefaultStore();
+
+        if ($this->laravel->environment('production') && ! $this->option('force')) {
+            $this->components->warn('Application In Production');
+
+            if (! $this->components->confirm("Delete every log record from store [{$store}]?")) {
+                $this->components->warn('Command cancelled.');
+
+                return self::FAILURE;
+            }
+        }
 
         $bus->clear($store);
 
