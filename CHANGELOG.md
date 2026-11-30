@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
 ### Added
 
 - `log-bus` logging channel and driver that store records in a database instead of log files; registered automatically.
@@ -20,4 +22,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Custom store drivers through `LogBus::extend()`.
 - Support for PHP 8.4+ and Laravel 12.x and 13.x.
 
-[Unreleased]: https://github.com/siberfx/laravel-log-bus/commits/main
+[Unreleased]: https://github.com/siberfx/laravel-log-bus/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/siberfx/laravel-log-bus/releases/tag/1.0.0
