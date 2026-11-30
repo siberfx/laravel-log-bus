@@ -10,7 +10,10 @@ use Siberfx\LogBus\Facades\LogBus;
 use Siberfx\LogBus\Jobs\WriteLogEntries;
 use Siberfx\LogBus\LogBusManager;
 use Siberfx\LogBus\Stores\ArrayStore;
+use Siberfx\LogBus\Stores\DynamoDbStore;
+use Siberfx\LogBus\Stores\ElasticsearchStore;
 use Siberfx\LogBus\Stores\MongoDbStore;
+use Siberfx\LogBus\Stores\RedisStore;
 use Siberfx\LogBus\Stores\SqliteStore;
 use Siberfx\LogBus\Tests\Fixtures\FailingStore;
 
@@ -40,13 +43,17 @@ it('ships mongodb as the default store and sqlite as the fallback', function () 
 
     expect($defaults['store'])->toBe('mongodb')
         ->and($defaults['fallback'])->toBe('sqlite')
-        ->and(array_keys($defaults['stores']))->toBe(['mongodb', 'sqlite', 'array']);
+        ->and(array_keys($defaults['stores']))->toBe(['mongodb', 'sqlite', 'elasticsearch', 'opensearch', 'redis', 'dynamodb', 'array']);
 });
 
 it('resolves the built-in stores', function () {
     expect(LogBus::store())->toBeInstanceOf(ArrayStore::class)
         ->and(LogBus::store('sqlite'))->toBeInstanceOf(SqliteStore::class)
         ->and(LogBus::store('mongodb'))->toBeInstanceOf(MongoDbStore::class)
+        ->and(LogBus::store('elasticsearch'))->toBeInstanceOf(ElasticsearchStore::class)
+        ->and(LogBus::store('opensearch'))->toBeInstanceOf(ElasticsearchStore::class)
+        ->and(LogBus::store('redis'))->toBeInstanceOf(RedisStore::class)
+        ->and(LogBus::store('dynamodb'))->toBeInstanceOf(DynamoDbStore::class)
         ->and(LogBus::store('array'))->toBe(LogBus::store());
 });
 
@@ -64,8 +71,8 @@ it('lists the stores records can end up in', function () {
 });
 
 it('fails clearly for a store that is not configured', function () {
-    LogBus::store('redis');
-})->throws(LogBusException::class, 'Log store [redis] is not configured');
+    LogBus::store('cassandra');
+})->throws(LogBusException::class, 'Log store [cassandra] is not configured');
 
 it('fails clearly for an unknown driver', function () {
     config()->set('log-bus.stores.custom', ['driver' => 'carrier-pigeon']);
@@ -179,6 +186,40 @@ it('falls back when the mongodb server is unreachable', function () {
     expect(LogBus::query('array')->first()->message)->toBe('MongoDB is unreachable');
 })->skip(fn () => ! extension_loaded('mongodb'), 'The mongodb extension is not loaded.');
 
+it('falls back when a store server is unreachable', function (string $store, array $config) {
+    config()->set("log-bus.stores.{$store}", $config + config("log-bus.stores.{$store}"));
+    config()->set('log-bus.store', $store);
+    config()->set('log-bus.fallback', 'array');
+
+    Log::error("{$store} is unreachable");
+
+    expect(LogBus::query('array')->first()->message)->toBe("{$store} is unreachable");
+})->with([
+    'elasticsearch' => ['elasticsearch', ['url' => 'http://127.0.0.1:1', 'connect_timeout' => 0.3, 'timeout' => 0.5]],
+    'opensearch' => ['opensearch', ['url' => 'http://127.0.0.1:1', 'connect_timeout' => 0.3, 'timeout' => 0.5]],
+    'redis (phpredis)' => ['redis', ['client' => 'phpredis', 'port' => 1, 'timeout' => 0.3]],
+    'redis (predis)' => ['redis', ['client' => 'predis', 'port' => 1, 'timeout' => 0.3]],
+    'dynamodb' => ['dynamodb', [
+        'endpoint' => 'http://127.0.0.1:1',
+        'key' => 'local',
+        'secret' => 'local',
+        'options' => ['retries' => 0, 'http' => ['connect_timeout' => 0.3, 'timeout' => 0.5]],
+    ]],
+]);
+
+it('treats empty store options from the environment as absent', function () {
+    config()->set('log-bus.stores.redis', ['driver' => 'redis', 'username' => '', 'password' => '', 'client' => '', 'max_entries' => '']);
+    config()->set('log-bus.stores.dynamodb', ['driver' => 'dynamodb', 'key' => '', 'secret' => '', 'endpoint' => '', 'ttl_days' => '']);
+
+    $property = fn (object $store, string $name) => (new ReflectionProperty($store, $name))->getValue($store);
+
+    expect($property(LogBus::store('redis'), 'password'))->toBeNull()
+        ->and($property(LogBus::store('redis'), 'clientName'))->toBeNull()
+        ->and($property(LogBus::store('redis'), 'maxEntries'))->toBeNull()
+        ->and($property(LogBus::store('dynamodb'), 'endpoint'))->toBeNull()
+        ->and($property(LogBus::store('dynamodb'), 'ttlDays'))->toBeNull();
+});
+
 it('logs end to end into sqlite', function () {
     $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'log-bus-tests'.DIRECTORY_SEPARATOR.bin2hex(random_bytes(6)).'.sqlite';
 
@@ -204,7 +245,7 @@ it('logs end to end into sqlite', function () {
 
 it('logs end to end into mongodb', function () {
     if (! mongoAvailable()) {
-        $this->markTestSkipped('No MongoDB server available at '.mongoUri());
+        skipOrFail('No MongoDB server available at '.mongoUri());
     }
 
     config()->set('log-bus.stores.mongodb', [
