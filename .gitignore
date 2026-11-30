@@ -1,0 +1,11 @@
+/vendor/
+/build/
+/.phpunit.cache/
+/.idea/
+/.vscode/
+composer.lock
+.phpunit.result.cache
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store

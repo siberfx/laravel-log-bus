@@ -1,0 +1,83 @@
+{
+    "name": "siberfx/laravel-log-bus",
+    "description": "Store every Laravel log record in a database (MongoDB or SQLite) instead of physical log files.",
+    "keywords": [
+        "laravel",
+        "logging",
+        "log",
+        "monolog",
+        "mongodb",
+        "sqlite",
+        "database-logger",
+        "log-bus"
+    ],
+    "homepage": "https://github.com/siberfx/laravel-log-bus",
+    "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Selim Görmüş (siberfx)",
+            "homepage": "https://siberfx.com",
+            "role": "Software Solution Architect"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/siberfx/laravel-log-bus/issues",
+        "source": "https://github.com/siberfx/laravel-log-bus"
+    },
+    "require": {
+        "php": "^8.4",
+        "illuminate/bus": "^12.0 || ^13.0",
+        "illuminate/console": "^12.0 || ^13.0",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/log": "^12.0 || ^13.0",
+        "illuminate/queue": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0",
+        "monolog/monolog": "^3.0"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.18",
+        "mongodb/mongodb": "^1.21 || ^2.0",
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.0"
+    },
+    "suggest": {
+        "ext-mongodb": "Required to use the MongoDB store.",
+        "ext-pdo_sqlite": "Required to use the SQLite store.",
+        "mongodb/mongodb": "Required to use the MongoDB store (^1.21 || ^2.0)."
+    },
+    "autoload": {
+        "psr-4": {
+            "Siberfx\\LogBus\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Siberfx\\LogBus\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "pest",
+        "format": "pint",
+        "lint": "pint --test"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Siberfx\\LogBus\\LogBusServiceProvider"
+            ],
+            "aliases": {
+                "LogBus": "Siberfx\\LogBus\\Facades\\LogBus"
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
