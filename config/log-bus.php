@@ -10,8 +10,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | The store every log record is written to. MongoDB is the primary store
-    | of this package; "sqlite" and "array" (in-memory, for tests) ship as
-    | well, and you can register your own with LogBus::extend().
+    | of this package. Also supported: "sqlite", "elasticsearch", "opensearch",
+    | "redis", "dynamodb" and "array" (in-memory, for tests). You can register
+    | your own with LogBus::extend().
     |
     */
 
@@ -145,6 +146,56 @@ return [
             'database' => env('LOG_BUS_SQLITE_DATABASE', database_path('log-bus.sqlite')),
             'table' => env('LOG_BUS_SQLITE_TABLE', 'logs'),
             'busy_timeout' => 5000,
+        ],
+
+        'elasticsearch' => [
+            'driver' => 'elasticsearch',
+            'url' => env('LOG_BUS_ELASTICSEARCH_URL', 'http://127.0.0.1:9200'),
+            'index' => env('LOG_BUS_ELASTICSEARCH_INDEX', 'logs'),
+            'username' => env('LOG_BUS_ELASTICSEARCH_USERNAME'),
+            'password' => env('LOG_BUS_ELASTICSEARCH_PASSWORD'),
+            'api_key' => env('LOG_BUS_ELASTICSEARCH_API_KEY'),
+            'verify' => env('LOG_BUS_ELASTICSEARCH_VERIFY', true),
+            'timeout' => 5.0,
+            'connect_timeout' => 2.0,
+            'refresh' => false,
+        ],
+
+        'opensearch' => [
+            'driver' => 'opensearch',
+            'url' => env('LOG_BUS_OPENSEARCH_URL', 'http://127.0.0.1:9200'),
+            'index' => env('LOG_BUS_OPENSEARCH_INDEX', 'logs'),
+            'username' => env('LOG_BUS_OPENSEARCH_USERNAME'),
+            'password' => env('LOG_BUS_OPENSEARCH_PASSWORD'),
+            'verify' => env('LOG_BUS_OPENSEARCH_VERIFY', true),
+            'timeout' => 5.0,
+            'connect_timeout' => 2.0,
+            'refresh' => false,
+        ],
+
+        'redis' => [
+            'driver' => 'redis',
+            'client' => env('LOG_BUS_REDIS_CLIENT'),
+            'scheme' => env('LOG_BUS_REDIS_SCHEME', 'tcp'),
+            'host' => env('LOG_BUS_REDIS_HOST', env('REDIS_HOST', '127.0.0.1')),
+            'port' => env('LOG_BUS_REDIS_PORT', env('REDIS_PORT', 6379)),
+            'username' => env('LOG_BUS_REDIS_USERNAME', env('REDIS_USERNAME')),
+            'password' => env('LOG_BUS_REDIS_PASSWORD', env('REDIS_PASSWORD')),
+            'database' => env('LOG_BUS_REDIS_DATABASE', 0),
+            'prefix' => env('LOG_BUS_REDIS_PREFIX', 'log-bus'),
+            'timeout' => 2.0,
+            'max_entries' => env('LOG_BUS_REDIS_MAX_ENTRIES'),
+        ],
+
+        'dynamodb' => [
+            'driver' => 'dynamodb',
+            'table' => env('LOG_BUS_DYNAMODB_TABLE', 'logs'),
+            'region' => env('LOG_BUS_DYNAMODB_REGION', env('AWS_DEFAULT_REGION', 'us-east-1')),
+            'key' => env('LOG_BUS_DYNAMODB_KEY', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('LOG_BUS_DYNAMODB_SECRET', env('AWS_SECRET_ACCESS_KEY')),
+            'endpoint' => env('LOG_BUS_DYNAMODB_ENDPOINT'),
+            'ttl_days' => env('LOG_BUS_DYNAMODB_TTL_DAYS'),
+            'options' => [],
         ],
 
         'array' => [

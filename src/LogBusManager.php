@@ -19,7 +19,10 @@ use Siberfx\LogBus\Jobs\WriteLogEntries;
 use Siberfx\LogBus\Monolog\LogBusHandler;
 use Siberfx\LogBus\Query\LogQuery;
 use Siberfx\LogBus\Stores\ArrayStore;
+use Siberfx\LogBus\Stores\DynamoDbStore;
+use Siberfx\LogBus\Stores\ElasticsearchStore;
 use Siberfx\LogBus\Stores\MongoDbStore;
+use Siberfx\LogBus\Stores\RedisStore;
 use Siberfx\LogBus\Stores\SqliteStore;
 use Throwable;
 
@@ -284,9 +287,49 @@ class LogBusManager
                 table: (string) ($config['table'] ?? 'logs'),
                 busyTimeout: (int) ($config['busy_timeout'] ?? 5000),
             ),
+            'redis' => new RedisStore(
+                host: (string) ($config['host'] ?? '127.0.0.1'),
+                port: (int) ($config['port'] ?? 6379),
+                username: self::optional($config['username'] ?? null),
+                password: self::optional($config['password'] ?? null),
+                database: (int) ($config['database'] ?? 0),
+                prefix: (string) ($config['prefix'] ?? 'log-bus'),
+                scheme: (string) ($config['scheme'] ?? 'tcp'),
+                timeout: (float) ($config['timeout'] ?? 2.0),
+                clientName: self::optional($config['client'] ?? null),
+                maxEntries: self::optional($config['max_entries'] ?? null) === null ? null : (int) $config['max_entries'],
+            ),
+            'elasticsearch', 'opensearch' => new ElasticsearchStore(
+                url: (string) ($config['url'] ?? 'http://127.0.0.1:9200'),
+                index: (string) ($config['index'] ?? 'logs'),
+                username: self::optional($config['username'] ?? null),
+                password: self::optional($config['password'] ?? null),
+                apiKey: self::optional($config['api_key'] ?? null),
+                verify: (bool) ($config['verify'] ?? true),
+                timeout: (float) ($config['timeout'] ?? 5.0),
+                connectTimeout: (float) ($config['connect_timeout'] ?? 2.0),
+                refresh: $config['refresh'] ?? false,
+            ),
+            'dynamodb' => new DynamoDbStore(
+                table: (string) ($config['table'] ?? 'logs'),
+                region: (string) ($config['region'] ?? 'us-east-1'),
+                key: self::optional($config['key'] ?? null),
+                secret: self::optional($config['secret'] ?? null),
+                endpoint: self::optional($config['endpoint'] ?? null),
+                ttlDays: self::optional($config['ttl_days'] ?? null) === null ? null : (int) $config['ttl_days'],
+                options: (array) ($config['options'] ?? []),
+            ),
             'array' => new ArrayStore,
             default => throw LogBusException::driverNotSupported($driver),
         };
+    }
+
+    /**
+     * Treat empty configuration values (unset environment variables) as absent.
+     */
+    protected static function optional(mixed $value): ?string
+    {
+        return $value === null || $value === '' ? null : (string) $value;
     }
 
     protected function isDown(string $name): bool

@@ -1,6 +1,6 @@
 {
     "name": "siberfx/laravel-log-bus",
-    "description": "Store every Laravel log record in a database (MongoDB or SQLite) instead of physical log files.",
+    "description": "Store every Laravel log record in a database (MongoDB, SQLite, Elasticsearch, OpenSearch, Redis or DynamoDB) instead of physical log files.",
     "keywords": [
         "laravel",
         "logging",
@@ -8,6 +8,11 @@
         "monolog",
         "mongodb",
         "sqlite",
+        "elasticsearch",
+        "opensearch",
+        "redis",
+        "dynamodb",
+        "nosql",
         "database-logger",
         "log-bus"
     ],
@@ -36,16 +41,23 @@
         "monolog/monolog": "^3.0"
     },
     "require-dev": {
+        "aws/aws-sdk-php": "^3.300",
+        "guzzlehttp/guzzle": "^7.8 || ^8.0",
         "laravel/pint": "^1.18",
         "mongodb/mongodb": "^1.21 || ^2.0",
         "orchestra/testbench": "^10.0 || ^11.0",
         "pestphp/pest": "^4.0",
-        "pestphp/pest-plugin-laravel": "^4.0"
+        "pestphp/pest-plugin-laravel": "^4.0",
+        "predis/predis": "^2.2 || ^3.0"
     },
     "suggest": {
         "ext-mongodb": "Required to use the MongoDB store.",
         "ext-pdo_sqlite": "Required to use the SQLite store.",
-        "mongodb/mongodb": "Required to use the MongoDB store (^1.21 || ^2.0)."
+        "ext-redis": "Required to use the Redis store with phpredis (or install predis/predis).",
+        "aws/aws-sdk-php": "Required to use the DynamoDB store (^3.300).",
+        "guzzlehttp/guzzle": "Required to use the Elasticsearch / OpenSearch store (^7.8 || ^8.0).",
+        "mongodb/mongodb": "Required to use the MongoDB store (^1.21 || ^2.0).",
+        "predis/predis": "Required to use the Redis store without the redis extension (^2.2 || ^3.0)."
     },
     "autoload": {
         "psr-4": {
